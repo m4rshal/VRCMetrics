@@ -1,6 +1,8 @@
 using VRCMetrics.Collectors;
 using VRCMetrics.Collectors.System;
 using VRCMetrics.Collectors.System.Sources;
+using VRCMetrics.Gui.Telegraf;
+using VRCMetrics.Gui.Theming;
 using VRCMetrics.Models;
 using VRCMetrics.Services;
 
@@ -16,6 +18,7 @@ public sealed class TrayApplicationContext : ApplicationContext
     private const int MaxRecentLogs = 200;
 
     private readonly NotifyIcon _trayIcon;
+    private readonly Icon _trayIconGlyph;
     private readonly ToolStripMenuItem _statusMenuItem;
     private readonly System.Windows.Forms.Timer _statusTimer;
     private readonly object _logLock = new();
@@ -38,7 +41,12 @@ public sealed class TrayApplicationContext : ApplicationContext
         var settingsItem = new ToolStripMenuItem("Settings", null, (_, _) => ShowSettings());
         var exitItem = new ToolStripMenuItem("Exit", null, (_, _) => _ = ExitApplicationAsync());
 
-        var menu = new ContextMenuStrip();
+        var accent = AccentColor.GetAccentColor();
+
+        var menu = new ContextMenuStrip
+        {
+            Renderer = new ToolStripProfessionalRenderer(new AccentColorTable(accent)),
+        };
         menu.Items.Add(_statusMenuItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(dashboardItem);
@@ -46,9 +54,10 @@ public sealed class TrayApplicationContext : ApplicationContext
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(exitItem);
 
+        _trayIconGlyph = TrayIconFactory.CreateMonogramIcon(accent);
         _trayIcon = new NotifyIcon
         {
-            Icon = SystemIcons.Application,
+            Icon = _trayIconGlyph,
             Text = "VRCMetrics",
             Visible = true,
             ContextMenuStrip = menu,
@@ -184,6 +193,9 @@ public sealed class TrayApplicationContext : ApplicationContext
         AppSettingsStore.Save(newSettings);
         _settings = newSettings;
 
+        var telegrafConfigPath = TelegrafConfigGenerator.Write(newSettings);
+        AppendLog($"Telegraf config written to {telegrafConfigPath}.");
+
         AppendLog("Settings changed; restarting collector host.");
         await StopCollectorAsync().ConfigureAwait(true);
         StartCollector();
@@ -196,6 +208,7 @@ public sealed class TrayApplicationContext : ApplicationContext
 
         _trayIcon.Visible = false;
         _trayIcon.Dispose();
+        TrayIconFactory.Destroy(_trayIconGlyph);
         _metricsForm?.Dispose();
 
         ExitThread();
