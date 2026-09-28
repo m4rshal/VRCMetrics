@@ -40,6 +40,25 @@ Windows API / Performance Counters を使用する。
 - Disk throughput / active time / latency
 - Network throughput
 
+実装ソース（一次資料）:
+
+- CPU: Performance Counter `Processor(*)\% Processor Time`（`_Total` + 論理コアごと）
+- RAM: `GlobalMemoryStatusEx`（`ullTotalPhys` / `ullAvailPhys` / `dwMemoryLoad`）
+- Commit: `GetPerformanceInfo`（`CommitTotal` / `CommitLimit` × `PageSize`）。
+  `MEMORYSTATUSEX.ullTotalPageFile/ullAvailPageFile` はプロセス制約下で
+  系全体の値より小さくなり得るため使用しない（Microsoft Learn が
+  `GetPerformanceInfo` を明示的に推奨）。
+- Pagefile: WMI `Win32_PageFileUsage.CurrentUsage`（commit とは別概念。
+  disk 上の pagefile 実使用量）
+- Disk: Performance Counter `PhysicalDisk(*)\...`
+  （`Disk Read/Write Bytes/sec`, `Disk Reads/Writes/sec`,
+  `% Disk Time`, `Avg. Disk sec/Read/Write` → ms 換算）
+- Network: Performance Counter `Network Interface(*)\...`
+  （`Bytes/Packets Received/Sent per sec`）
+
+既知の制限: disk / network のインスタンス一覧は起動時に一度だけ列挙する。
+実行中のディスク着脱・NIC 追加は反映されず、Collector 再起動が必要。
+
 ### ProcessCollector
 
 `VRChat.exe` を PID で追跡する。
