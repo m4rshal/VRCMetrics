@@ -40,6 +40,14 @@ public sealed class CollectorHost
         finally
         {
             channel.Writer.TryComplete();
+
+            foreach (var collector in _collectors)
+            {
+                if (collector is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+            }
         }
 
         await sinkTask;
