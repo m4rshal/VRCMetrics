@@ -957,33 +957,85 @@ git clean -fd
 
 ---
 
-# Commits
+# Commit / Push Policy
 
-commit message は日本語でもよい。
+作業は、意味のある変更単位が完了した **切りの良いところで commit し、その commit を push する**。
 
-推奨 prefix:
+長時間にわたり大量の変更を未 commit / 未 push のまま保持しない。
 
-```text
-feat:
-fix:
-refactor:
-perf:
-test:
-docs:
-build:
-chore:
+commit 前には、その変更範囲に応じて可能な限り以下を確認する。
+
+```bash
+dotnet build
+dotnet test
 ```
 
-例:
+ただし調査専用ファイルや documentation のみの変更など、該当しない検証を無理に実行する必要はない。
+
+## Commit message
+
+Conventional Commits 形式を使用する。
+
+形式:
 
 ```text
-feat: SteamVRフレームタイミング収集を追加
-fix: VRChat再起動時にPIDを更新
-perf: GPUカウンタ取得時のallocationを削減
-docs: メトリクス仕様を追加
+<type>: <summary>
+```
+
+type は英語の小文字、summary は日本語を基本とし、API名・クラス名・技術用語など必要な箇所では英語を混在させてよい。
+
+期待する形:
+
+```text
+feat: SteamVR metrics collectorを追加
+fix: VRChat再起動時のPID更新を修正
+refactor: MetricSample生成処理を整理
+perf: GPU counter取得時のallocationを削減
+test: counter deltaのテストを追加
+docs: メトリクス仕様を更新
+build: .NET 8のビルド設定を追加
+chore: 開発用設定を整理
+```
+
+使用する主な type:
+
+```text
+feat
+fix
+refactor
+perf
+test
+docs
+build
+chore
+```
+
+commit / push の単位は「レビュー可能で、単独でも意味が通る変更」を目安とする。
+
+Good:
+
+```text
+feat: NvidiaCollectorを追加
+(push)
+
+test: NvidiaCollector parserのテストを追加
+(push)
+```
+
+Bad:
+
+```text
+misc changes
+update
+wip
+fix stuff
 ```
 
 一つの commit に無関係な変更を混ぜない。
+
+Agent はユーザーから明示的に停止・未 push を指示されていない限り、切りの良い commit を作成したら remote へ push すること。
+
+複数 Agent が同時作業している場合は、push 前に remote の更新を確認し、他 Agent の変更を上書き・巻き戻ししないこと。
 
 ---
 
