@@ -51,14 +51,18 @@ SteamVR / OpenVR
 ├─ docs/
 │  ├─ ARCHITECTURE.md
 │  └─ METRICS.md
-└─ src/
-   └─ VRCMetrics/
-      ├─ Collectors/
-      ├─ Models/
-      ├─ Output/
-      ├─ Services/
-      ├─ Program.cs
-      └─ VRCMetrics.csproj
+├─ src/
+│  └─ VRCMetrics/
+│     ├─ Collectors/
+│     ├─ Gui/
+│     ├─ Interop/
+│     ├─ Models/
+│     ├─ Output/
+│     ├─ Services/
+│     ├─ Program.cs
+│     └─ VRCMetrics.csproj
+└─ tests/
+   └─ VRCMetrics.Tests/
 ```
 
 ## Build
@@ -67,6 +71,25 @@ SteamVR / OpenVR
 dotnet restore
 dotnet build
 dotnet test
+```
+
+## Run
+
+既定（引数無し）ではシステムトレイ常駐GUIとして起動します。
+
+```powershell
+dotnet run --project src/VRCMetrics/VRCMetrics.csproj
+```
+
+- タスクトレイアイコンの右クリックメニュー: Dashboard（現在値のライブ表示）/
+  Settings（収集間隔・SystemCollector有効無効の編集）/ Exit
+- 設定は `%LOCALAPPDATA%\VRCMetrics\settings.json` に保存
+
+コンソールでの動作確認・自動化用に `--console` オプションでヘッドレス実行できます
+（stderrへ1行1サンプルのdebug出力。本番のInflux Line Protocol/stdout出力ではない）。
+
+```powershell
+dotnet run --project src/VRCMetrics/VRCMetrics.csproj -- --console
 ```
 
 ## Runtime policy

@@ -129,6 +129,39 @@ Collector は InfluxDB に直接接続しない。
 - stderr: human-readable log
 - retry / buffering / InfluxDB authentication: Telegraf の責務
 
+## GUI
+
+既定の起動はシステムトレイ常駐の WinForms アプリ（`OutputType=WinExe`）。
+
+```text
+Program.Main
+  │
+  ├─ (既定) TrayApplicationContext
+  │     ├─ NotifyIcon + ContextMenuStrip（Dashboard / Settings / Exit）
+  │     ├─ CollectorHost（SystemCollector + LatestSampleStore）を
+  │     │  プロセス内で直接起動
+  │     ├─ MetricsForm: 1秒ごとに LatestSampleStore.Snapshot() を
+  │     │  UIスレッドの Timer でポーリングして表示（cross-thread invoke無し）
+  │     └─ SettingsForm: interval / SystemCollector有効無効を編集し
+  │        %LOCALAPPDATA%\VRCMetrics\settings.json へ保存。保存時に
+  │        CollectorHostを再起動して新設定を反映
+  │
+  └─ (`--console` 引数時) ヘッドレス console モード
+        DebugConsoleSink（stderr）で SystemCollector を実行。
+        AttachConsole(ATTACH_PARENT_PROCESS) で起動元シェルの
+        コンソールへ出力（WinExeのため既定では非表示）
+```
+
+既知の制限:
+
+- Settings画面は collection interval / SystemCollector enabled のみを公開する。
+  Telegrafエンドポイントや追加Collectorのトグルは、対応するOutput層/Collectorが
+  まだ存在しないため意図的に含めていない（実装しても効果のない設定になるため）。
+- Tray iconは stock `SystemIcons.Application` を使用（専用アイコン未作成）。
+- Dashboard/Statusは「Collector稼働中 / 停止 / データ未取得」のみを示す。
+  VRChat/SteamVRのセッション状態（Idle/Desktop/VR）はProcessCollector/
+  SteamVRCollector未実装のため表示しない。
+
 ## Failure isolation
 
 一つの Collector が unavailable / faulted でも他 Collector を停止しない。
