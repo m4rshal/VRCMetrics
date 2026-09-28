@@ -1,0 +1,117 @@
+# Architecture
+
+## Goal
+
+VRCMetrics は VRChat 実行中の性能データを低オーバーヘッドで収集し、Telegraf へ Influx Line Protocol を渡す Windows 11 向け Collector とする。
+
+## Components
+
+```text
+SystemCollector
+ProcessCollector
+NvidiaCollector
+HardwareCollector
+SteamVRCollector
+       │
+       ▼
+ Channel<MetricSample>
+       │
+       ▼
+ Aggregation / formatting
+       │
+       ▼
+ stdout
+       │
+       ▼
+ Telegraf execd
+       │
+       ▼
+ InfluxDB
+```
+
+### SystemCollector
+
+Windows API / Performance Counters を使用する。
+
+対象:
+
+- CPU total / logical processor
+- RAM / Commit / Pagefile
+- Disk throughput / active time / latency
+- Network throughput
+
+### ProcessCollector
+
+`VRChat.exe` を PID で追跡する。
+
+対象:
+
+- CPU
+- Working Set / Private Bytes
+- Process I/O
+- GPU Engine
+- GPU Process Memory
+
+### NvidiaCollector
+
+`nvidia-smi` を利用する。
+
+対象:
+
+- GPU utilization
+- VRAM
+- temperature
+- power
+- clocks
+- P-State
+- clock event / throttle reasons
+
+1 秒程度の周期を基本とし、frame 単位でプロセスを起動しない。
+
+### HardwareCollector
+
+OpenHardwareMonitor の WMI namespace `root/OpenHardwareMonitor` を使用する。
+
+主に CPU / motherboard sensor を担当する。NVIDIA で取得できる GPU 値は原則として NvidiaCollector を優先する。
+
+### SteamVRCollector
+
+SteamVR が利用可能な場合のみ OpenVR compositor timing を収集する。
+
+raw frame data は 1 秒 window に集約し、mean / min / max / p95 / p99 / count と counter delta を出力する。
+
+SteamVR が起動していない場合は `0` を出力せず、その measurement 自体を出力しない。
+
+## Runtime state
+
+```text
+Idle
+  │ VRChat detected
+  ▼
+VRC Session (Desktop)
+  │ SteamVR detected
+  ▼
+VRC Session (VR)
+  │ SteamVR stopped
+  └──────────────► Desktop
+
+VRChat exited
+  ▼
+Idle
+```
+
+VRChat の再起動は新しい session とする。
+
+## Output boundary
+
+Collector は InfluxDB に直接接続しない。
+
+- stdout: Influx Line Protocol のみ
+- stderr: human-readable log
+- retry / buffering / InfluxDB authentication: Telegraf の責務
+
+## Failure isolation
+
+一つの Collector が unavailable / faulted でも他 Collector を停止しない。
+
+取得不能値は zero-fill せず missing とする。
