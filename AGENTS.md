@@ -957,6 +957,131 @@ git clean -fd
 
 ---
 
+# Branch Policy
+
+`main` は統合済み・動作確認済みの基準ブランチとして扱う。
+
+通常の実装・修正・リファクタ・調査コードは、**最新の `main` から作業単位ごとに短命な branch を切って作業する**。
+
+基本手順:
+
+```bash
+git switch main
+git pull --ff-only
+git switch -c <type>/<topic>
+```
+
+branch 名は次の形式を基本とする。
+
+```text
+<type>/<topic>
+```
+
+`type` は commit type と揃える。
+
+例:
+
+```text
+feat/system-collector
+feat/nvidia-collector
+feat/steamvr-collector
+fix/vrchat-pid-refresh
+refactor/metric-pipeline
+perf/steamvr-aggregation
+test/nvidia-parser
+docs/metric-reference
+build/windows-ci
+chore/dev-config
+```
+
+`topic` は短く具体的な英語 kebab-case を使用する。
+
+Bad:
+
+```text
+feature1
+work
+temp
+codex-test
+new-branch
+```
+
+## Branch ownership
+
+一つの branch は原則として **一つの Agent / 一つの作業責務** が所有する。
+
+Codex / Claude Code / agy が並列作業する場合、それぞれ別 branch を使用する。
+
+例:
+
+```text
+Codex       -> feat/nvidia-collector
+Claude Code -> refactor/collector-lifecycle
+agy         -> docs/openvr-api-research
+```
+
+Agent 名そのものを branch 名へ入れる必要はない。branch 名は「誰が作業したか」ではなく「何を変更するか」を表す。
+
+明示的な handoff を除き、複数 Agent が同じ branch に同時 push しない。
+
+## Starting work
+
+新しい作業を開始する前に remote を更新し、可能な限り最新の `origin/main` を基点に branch を作る。
+
+既存 branch を再利用して無関係な変更を追加しない。
+
+一つの目的が完了した branch は次の目的に使い回さず、新しい branch を作成する。
+
+## Synchronizing with main
+
+作業中に `main` が更新された場合は、統合前に差分を確認する。
+
+他 Agent の変更を巻き戻す merge / rebase を行わない。
+
+自分だけが所有する未共有 branch では rebase を使用してよいが、**共有済み branch に対する force push は原則禁止**する。
+
+禁止:
+
+```bash
+git push --force
+git push -f
+```
+
+履歴修正が本当に必要な場合は、他 Agent / user の作業を破壊しないことを確認してから行う。
+
+## Integration
+
+branch 上では、切りの良い変更単位ごとに commit / push する。
+
+```bash
+git push -u origin <branch>
+```
+
+以降:
+
+```bash
+git push
+```
+
+統合前に最低限以下を確認する。
+
+```bash
+dotnet build
+dotnet test
+```
+
+該当しない変更では必要な検証だけ実施する。
+
+`main` への統合は branch の変更目的が完了し、レビュー可能な状態になってから行う。
+
+大きな機能、複数ファイルに跨る変更、architecture に影響する変更は Pull Request 経由を優先する。
+
+小さな typo や明確な documentation 修正などを `main` へ直接反映する場合でも、他の進行中作業と競合しないことを確認する。
+
+branch の目的が完了したら不要な branch を長期間残さない。
+
+---
+
 # Commit / Push Policy
 
 作業は、意味のある変更単位が完了した **切りの良いところで commit し、その commit を push する**。
