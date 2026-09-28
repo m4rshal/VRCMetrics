@@ -1,6 +1,8 @@
 using VRCMetrics.Collectors;
 using VRCMetrics.Collectors.System;
 using VRCMetrics.Collectors.System.Sources;
+using VRCMetrics.Gui;
+using VRCMetrics.Interop;
 using VRCMetrics.Output;
 using VRCMetrics.Services;
 
@@ -8,13 +10,36 @@ namespace VRCMetrics;
 
 internal static class Program
 {
-    public static async Task Main()
+    [STAThread]
+    public static void Main(string[] args)
     {
+        if (args.Contains("--console"))
+        {
+            RunConsoleAsync().GetAwaiter().GetResult();
+            return;
+        }
+
+        RunGui();
+    }
+
+    private static void RunGui()
+    {
+        ApplicationConfiguration.Initialize();
+        Application.Run(new TrayApplicationContext());
+    }
+
+    private static async Task RunConsoleAsync()
+    {
+        // WinExe apps have no console attached unless one is already
+        // provided (e.g. redirected/PTY). Reuse an interactive invoking
+        // shell's console when present; ignored if one is already attached.
+        NativeConsoleMethods.AttachConsole(NativeConsoleMethods.AttachParentProcess);
+
         using var cancellation = new CancellationTokenSource();
 
-        Console.CancelKeyPress += (_, args) =>
+        Console.CancelKeyPress += (_, cancelArgs) =>
         {
-            args.Cancel = true;
+            cancelArgs.Cancel = true;
             cancellation.Cancel();
         };
 
@@ -28,7 +53,7 @@ internal static class Program
             collectors: [systemCollector],
             sink: new DebugConsoleSink());
 
-        Console.Error.WriteLine("VRCMetrics started. DebugConsoleSink is active (stderr) - not the production Telegraf/stdout pipeline.");
+        Console.Error.WriteLine("VRCMetrics started (console mode). DebugConsoleSink is active (stderr) - not the production Telegraf/stdout pipeline.");
 
         try
         {
