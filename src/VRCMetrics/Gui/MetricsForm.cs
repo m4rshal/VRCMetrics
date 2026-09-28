@@ -1,3 +1,4 @@
+using VRCMetrics.Gui.Theming;
 using VRCMetrics.Models;
 
 namespace VRCMetrics.Gui;
@@ -23,6 +24,7 @@ public sealed class MetricsForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(720, 480);
         MinimumSize = new Size(480, 320);
+        DarkTitleBar.Apply(this);
 
         _grid = new DataGridView
         {
@@ -34,6 +36,22 @@ public sealed class MetricsForm : Form
             RowHeadersVisible = false,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect,
             AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+            BorderStyle = BorderStyle.None,
+            CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+            ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None,
+            EnableHeadersVisualStyles = false,
+            BackgroundColor = Color.White,
+            GridColor = Color.FromArgb(230, 230, 230),
+            ColumnHeadersDefaultCellStyle =
+            {
+                BackColor = Color.FromArgb(245, 245, 245),
+                ForeColor = Color.FromArgb(60, 60, 60),
+                Font = new Font(Font, FontStyle.Bold),
+                Alignment = DataGridViewContentAlignment.MiddleLeft,
+            },
+            AlternatingRowsDefaultCellStyle = { BackColor = Color.FromArgb(249, 249, 249) },
+            ColumnHeadersHeight = 32,
+            RowTemplate = { Height = 24 },
         };
         _grid.Columns.Add("measurement", "Measurement");
         _grid.Columns.Add("tags", "Tags");
@@ -45,7 +63,10 @@ public sealed class MetricsForm : Form
             Dock = DockStyle.Bottom,
             Height = 120,
             HorizontalScrollbar = true,
+            BorderStyle = BorderStyle.FixedSingle,
         };
+        NativeVisualStyles.ApplyExplorerTheme(_logBox);
+
 
         var splitContainer = new SplitContainer
         {
