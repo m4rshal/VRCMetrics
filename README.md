@@ -82,8 +82,11 @@ dotnet run --project src/VRCMetrics/VRCMetrics.csproj
 ```
 
 - タスクトレイアイコンの右クリックメニュー: Dashboard（現在値のライブ表示）/
-  Settings（収集間隔・SystemCollector有効無効の編集）/ Exit
+  Settings（収集間隔・SystemCollector有効無効・Telegraf/InfluxDB出力先の編集）/ Exit
 - 設定は `%LOCALAPPDATA%\VRCMetrics\settings.json` に保存
+- SettingsのInflux URL/Token/Organization/Bucketを保存すると
+  `%LOCALAPPDATA%\VRCMetrics\telegraf.conf` を生成します。VRCMetrics自身は
+  InfluxDBへ直接接続しません（Telegrafが読む設定ファイルを生成するだけ）
 
 コンソールでの動作確認・自動化用に `--console` オプションでヘッドレス実行できます
 （stderrへ1行1サンプルのdebug出力。本番のInflux Line Protocol/stdout出力ではない）。
